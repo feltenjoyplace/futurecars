@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Private Collection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .serif { font-family: 'Playfair Display', serif; }
+        
+        .car-title-font { 
+            font-family: 'Bebas Neue', sans-serif;
+            letter-spacing: 0.01em;
+            line-height: 0.85;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0a0a0a; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #059669; border-radius: 10px; }
+
+        .image-overlay {
+            background: linear-gradient(to bottom, 
+                rgba(0,0,0,0.5) 0%, 
+                rgba(0,0,0,0.1) 40%, 
+                rgba(0,0,0,0.2) 60%, 
+                rgba(0,0,0,0.95) 100%);
+        }
+        
+        @media (min-width: 768px) {
+            .image-overlay {
+                background: linear-gradient(to right, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 60%, rgba(0,0,0,0.05) 100%),
+                            linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 40%);
+            }
+        }
+
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .category-tab.active {
+            color: #10b981;
+            border-bottom: 2px solid #10b981;
+        }
+
+        .color-square {
+            width: 28px;
+            height: 28px;
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .color-square.active {
+            border-color: #10b981;
+            transform: scale(1.15);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .view-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 6px 12px;
+            font-size: 10px;
+            font-weight: 800;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .view-btn.active {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        .gli-highlight {
+            color: #ef4444;
+            -webkit-text-stroke: 1.5px white;
+            paint-order: stroke fill;
+        }
+    </style>
+</head>
+<body class="bg-[#050505] text-stone-200 overflow-x-hidden md:overflow-hidden h-screen flex flex-col md:flex-row">
+
+    <!-- Botão Menu Mobile -->
+    <button onclick="toggleMenu()" class="md:hidden fixed top-6 right-6 z-50 bg-emerald-600/90 backdrop-blur-md p-3 rounded-full shadow-lg">
+        <svg id="menu-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16m-7 6h7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <!-- Sidebar de Navegação -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-[#0a0a0a] border-r border-emerald-900/10 transform -translate-x-full transition-transform duration-500 ease-in-out md:relative md:translate-x-0 md:flex md:w-[400px] flex-col">
+        <div class="p-8 pb-4">
+            <h1 class="serif text-3xl italic text-emerald-500 mb-1">The Collection</h1>
+            <p class="text-[9px] uppercase tracking-[0.5em] text-stone-600 font-bold mb-8">Curadoria Automóvel</p>
+            
+            <div class="flex gap-6 border-b border-white/5 mb-4">
+                <button onclick="setCategory('daily')" id="tab-daily" class="category-tab pb-2 text-[10px] uppercase tracking-widest font-bold transition-all active">Dia-a-Dia</button>
+                <button onclick="setCategory('dream')" id="tab-dream" class="category-tab pb-2 text-[10px] uppercase tracking-widest font-bold transition-all">Sonhos</button>
+            </div>
+        </div>
+
+        <nav id="car-list" class="flex-1 overflow-y-auto custom-scrollbar px-4 space-y-1 pb-8">
+            <!-- Gerado via JS -->
+        </nav>
+
+        <div class="p-8 border-t border-white/5 hidden md:block">
+            <div class="flex items-center gap-4 text-[9px] text-stone-600 uppercase tracking-widest">
+                <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                <span>Sessão: Ativa 2024</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="relative flex-1 bg-black overflow-hidden h-full flex flex-col">
+        
+        <div id="main-image-container" class="absolute inset-0 transition-all duration-1000 transform scale-100">
+            <img id="main-image" src="" alt="Carro" class="w-full h-full object-cover">
+            <div class="absolute inset-0 image-overlay"></div>
+        </div>
+
+        <!-- Conteúdo do Carro (Título no Topo) -->
+        <div class="relative z-10 flex-1 flex flex-col justify-between p-8 md:p-12 lg:p-16">
+            
+            <!-- Zona Superior: Marca e Modelo -->
+            <div id="content-area" class="fade-in pt-4 md:pt-2">
+                <p id="car-brand" class="text-emerald-500 text-sm md:text-xl uppercase tracking-[0.6em] font-bold mb-1 opacity-90">MARCA</p>
+                <h2 id="car-title" class="car-title-font text-5xl sm:text-7xl md:text-8xl lg:text-[8.5rem] text-white uppercase drop-shadow-2xl whitespace-nowrap">
+                    CARREGANDO...
+                </h2>
+                
+                <!-- Seleção de Vista (Carrossel) -->
+                <div class="flex gap-2 mt-4">
+                    <button onclick="setView('ext')" id="view-ext" class="view-btn active">EXT</button>
+                    <button onclick="setView('int')" id="view-int" class="view-btn">INT</button>
+                    <button onclick="setView('tra')" id="view-tra" class="view-btn">TRA</button>
+                </div>
+            </div>
+
+            <!-- Zona Inferior: Especificações e Cores -->
+            <div class="fade-in flex flex-col md:flex-row md:items-end justify-between gap-10 pb-6 md:pb-0">
+                <div class="flex flex-wrap md:flex-nowrap gap-10 md:gap-16">
+                    <div class="border-l border-emerald-500/50 pl-6">
+                        <span class="block text-[10px] uppercase tracking-[0.2em] text-emerald-500 font-extrabold mb-1">Potência</span>
+                        <span id="spec-hp" class="text-2xl md:text-4xl font-bold tracking-tighter whitespace-nowrap">---</span>
+                    </div>
+                    <div class="border-l border-emerald-500/50 pl-6">
+                        <span class="block text-[10px] uppercase tracking-[0.2em] text-emerald-500 font-extrabold mb-1">0-100 KM/H</span>
+                        <span id="spec-acc" class="text-2xl md:text-4xl font-bold tracking-tighter whitespace-nowrap">---</span>
+                    </div>
+                    <div class="border-l border-emerald-500/50 pl-6">
+                        <span class="block text-[10px] uppercase tracking-[0.2em] text-emerald-500 font-extrabold mb-1">Preço Est.</span>
+                        <span id="spec-price" class="text-2xl md:text-4xl font-bold tracking-tighter whitespace-nowrap">---</span>
+                    </div>
+                    <div class="border-l border-emerald-500/50 pl-6">
+                        <span class="block text-[10px] uppercase tracking-[0.2em] text-emerald-500 font-extrabold mb-1">Cores Favoritas</span>
+                        <div id="spec-colors" class="flex gap-3 mt-2">
+                            <!-- Quadradinhos de cor via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const carData = [
+            {
+                id: 0,
+                category: 'daily',
+                brand: "VOLKSWAGEN",
+                title: "JETTA GLI 2026",
+                hp: "231 CV",
+                acc: "6.7 s",
+                price: "R$ 270.000",
+                colors: [
+                    { 
+                        hex: "#0056b3", 
+                        name: "Azul",
+                        views: {
+                            ext: "img/JETTA GLI 2026/EXT-JETTA-GLI.png",
+                            int: "img/JETTA GLI 2026/Jetta-GLI-19.png",
+                            tra: "img/JETTA GLI 2026/EXT-JETTA-GLI-BACK.png"
+                        }
+                    },
+                    { 
+                        hex: "#ffffff", 
+                        name: "Branco",
+                        views: {
+                            ext: "img/JETTA GLI 2026/novo-vw-jetta-gli-2026-brasil.jpg",
+                            int: "img/JETTA GLI 2026/Jetta-GLI-19.png",
+                            tra: "img/JETTA GLI 2026/VW-Jetta-GLI-2026-BR (9).jpg"
+                        }
+                    }
+                ]
+            },
+            {
+                id: 1,
+                category: 'daily',
+                brand: "AUDI",
+                title: "A5 2023+",
+                hp: "265 CV",
+                acc: "5.8 s",
+                price: "62.000 €",
+                colors: [
+                    { 
+                        hex: "#4b5320", 
+                        name: "Verde Musgo",
+                        views: {
+                            ext: "https://images.unsplash.com/photo-1605515298946-d062f2e9da53?auto=format&fit=crop&q=90&w=1600",
+                            int: "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&q=90&w=1600",
+                            tra: "https://images.unsplash.com/photo-1542362567-b055002b91f4?auto=format&fit=crop&q=90&w=1600"
+                        }
+                    },
+                    { 
+                        hex: "#000080", 
+                        name: "Azul Marinho",
+                        views: {
+                            ext: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&q=90&w=1600",
+                            int: "https://images.unsplash.com/photo-1517524008410-b44336d2960a?auto=format&fit=crop&q=90&w=1600",
+                            tra: "https://images.unsplash.com/photo-1567818735868-e71b99932e29?auto=format&fit=crop&q=90&w=1600"
+                        }
+                    }
+                ]
+            },
+            {
+                id: 2,
+                category: 'dream',
+                brand: "PORSCHE",
+                title: "911 GT3 RS",
+                hp: "525 CV",
+                acc: "3.2 s",
+                price: "310.000 €",
+                colors: [
+                    { 
+                        hex: "#d1d5db", 
+                        name: "Cinzento",
+                        views: {
+                            ext: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&q=90&w=1600",
+                            int: "https://images.unsplash.com/photo-1611821064430-0d40291d0f0b?auto=format&fit=crop&q=90&w=1600",
+                            tra: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&q=90&w=1600"
+                        }
+                    }
+                ]
+            }
+        ];
+
+        let currentCategory = 'daily';
+        let currentIndex = 0;
+        let currentColorIndex = 0;
+        let currentView = 'ext'; // ext, int, tra
+        let filteredCars = [];
+        let menuOpen = false;
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.category-tab').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(`tab-${cat}`).classList.add('active');
+            filteredCars = carData.filter(car => car.category === cat);
+            renderSidebar();
+            changeCar(0);
+        }
+
+        function renderSidebar() {
+            const list = document.getElementById('car-list');
+            list.innerHTML = '';
+            filteredCars.forEach((car, index) => {
+                const btn = document.createElement('button');
+                btn.className = `car-item-btn w-full text-left p-4 rounded-xl transition-all duration-300 group border border-transparent hover:bg-white/5 ${index === currentIndex ? 'bg-emerald-600/10 text-emerald-400 pl-6' : ''}`;
+                btn.onclick = () => changeCar(index);
+                btn.innerHTML = `<span class="text-[10px] block text-stone-500">${car.brand}</span><span class="text-sm font-bold uppercase tracking-tight">${car.title}</span>`;
+                list.appendChild(btn);
+            });
+        }
+
+        function toggleMenu() {
+            const sidebar = document.getElementById('sidebar');
+            menuOpen = !menuOpen;
+            sidebar.classList.toggle('-translate-x-full', !menuOpen);
+        }
+
+        function formatTitle(title) {
+            if (title.includes("GLI")) {
+                return title.replace("GLI", '<span class="gli-highlight">GLI</span>');
+            }
+            return title;
+        }
+
+        function setView(view) {
+            currentView = view;
+            document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`view-${view}`).classList.add('active');
+            updateDisplayImage();
+        }
+
+        function setColor(index) {
+            currentColorIndex = index;
+            document.querySelectorAll('.color-square').forEach((sq, i) => {
+                sq.classList.toggle('active', i === index);
+            });
+            updateDisplayImage();
+        }
+
+        function updateDisplayImage() {
+            const car = filteredCars[currentIndex];
+            const color = car.colors[currentColorIndex];
+            const imgUrl = color.views[currentView];
+            
+            const imgEl = document.getElementById('main-image');
+            imgEl.style.opacity = '0.4';
+            setTimeout(() => {
+                imgEl.src = imgUrl;
+                imgEl.style.opacity = '1';
+            }, 150);
+        }
+
+        function changeCar(index) {
+            currentIndex = index;
+            currentColorIndex = 0;
+            currentView = 'ext';
+            const car = filteredCars[index];
+            if(!car) return;
+
+            if(window.innerWidth < 768 && menuOpen) toggleMenu();
+
+            document.querySelectorAll('.car-item-btn').forEach((btn, i) => {
+                const active = i === index;
+                btn.classList.toggle('bg-emerald-600/10', active);
+                btn.classList.toggle('text-emerald-400', active);
+                btn.classList.toggle('pl-6', active);
+            });
+
+            // Reset view buttons
+            document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('view-ext').classList.add('active');
+
+            document.querySelectorAll('.fade-in').forEach(el => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(10px)';
+            });
+
+            setTimeout(() => {
+                document.getElementById('car-brand').innerText = car.brand;
+                document.getElementById('car-title').innerHTML = formatTitle(car.title);
+                document.getElementById('spec-hp').innerText = car.hp;
+                document.getElementById('spec-acc').innerText = car.acc;
+                document.getElementById('spec-price').innerText = car.price;
+                
+                const colorContainer = document.getElementById('spec-colors');
+                colorContainer.innerHTML = '';
+                car.colors.forEach((color, i) => {
+                    const div = document.createElement('div');
+                    div.className = `color-square ${i === 0 ? 'active' : ''}`;
+                    div.style.backgroundColor = color.hex;
+                    div.onclick = () => setColor(i);
+                    colorContainer.appendChild(div);
+                });
+
+                updateDisplayImage();
+
+                document.querySelectorAll('.fade-in').forEach(el => {
+                    el.style.opacity = '1';
+                    el.style.transform = 'translateY(0)';
+                });
+            }, 350);
+        }
+
+        window.onload = () => setCategory('daily');
+    </script>
+</body>
+</html>
